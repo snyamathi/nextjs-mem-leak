@@ -1,0 +1,77 @@
+services:
+  # Current latest version of Next (at the time of writing)
+  next-15.4.1:
+    build:
+      args:
+        - NEXT_VERSION=15.4.1
+      context: .
+      dockerfile: Dockerfile
+      target: unpatched
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    ports:
+      - 3001:3000
+
+  # Last version of Next before regression introduced
+  next-15.0.4-canary.39:
+    build:
+      args:
+        - NEXT_VERSION=15.0.4-canary.39
+      context: .
+      dockerfile: Dockerfile
+      target: unpatched
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    ports:
+      - 3002:3000
+
+  # Uses the original fetch function, before Next's patching
+  next-og:
+    build:
+      args:
+        - NEXT_VERSION=15.4.1
+      context: .
+      dockerfile: Dockerfile
+      target: unpatched
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    environment:
+      - USE_ORIGINAL_FETCH=1
+    ports:
+      - 3003:3000
+
+  # Uses the fix described in the PR
+  next-patched:
+    build:
+      args:
+        - NEXT_VERSION=15.4.1
+      context: .
+      dockerfile: Dockerfile
+      target: patched
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    ports:
+      - 3004:3000
+
+  # Load testing - Next makes requests to this service
+  upstream:
+    image: node:lts
+    entrypoint: npx --yes http-server -s
+    volumes:
+      - ./128KB-min.json:/128KB-min.json
+      - ./512KB-min.json:/512KB-min.json
+
+  # Load testing - makes requests to Next
+  siege:
+    image: yokogawa/siege
+    command: -c 100 -f /opt/urls.txt
+    volumes:
+      - ./siege.txt:/opt/urls.txt

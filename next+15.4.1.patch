@@ -1,0 +1,32 @@
+diff --git a/node_modules/next/dist/server/lib/clone-response.js b/node_modules/next/dist/server/lib/clone-response.js
+index 0993c7b..6990c78 100644
+--- a/node_modules/next/dist/server/lib/clone-response.js
++++ b/node_modules/next/dist/server/lib/clone-response.js
+@@ -19,6 +19,17 @@ Object.defineProperty(exports, "cloneResponse", {
+         return cloneResponse;
+     }
+ });
++
++const { isDisturbed, isErrored } = require('node:stream')
++const noop = () => {};
++
++const registry = new FinalizationRegistry((weakRef) => {
++  const stream = weakRef.deref()
++  if (stream && !stream.locked && !isDisturbed(stream) && !isErrored(stream)) {
++    stream.cancel('Response object has been garbage collected').then(noop);
++  }
++})
++
+ function cloneResponse(original) {
+     // If the response has no body, then we can just return the original response
+     // twice because it's immutable.
+@@ -53,6 +64,9 @@ function cloneResponse(original) {
+         enumerable: true,
+         writable: false
+     });
++
++    registry.register(cloned1, new WeakRef(cloned1.body));
++
+     return [
+         cloned1,
+         cloned2
