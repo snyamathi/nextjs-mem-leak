@@ -16,7 +16,7 @@ export async function GET() {
   // Log memory use for analysis
   if (++i % 100 === 0) console.log(i, process.memoryUsage().rss);
 
-  // Passing an abort signal will use the original fetch function
+  // Passing an abort signal will use bypass dedupeFetch
   const signal = USE_ORIGINAL_FETCH ? AbortSignal.timeout(1000) : undefined;
   const res = await fetch("http://upstream:8080/128KB-min.json", { signal });
 
